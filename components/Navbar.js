@@ -5,7 +5,7 @@ import { categories } from "@/lib/tmdb";
 export default function Navbar() {
   return (
     <nav className="fixed top-0 z-50 flex w-full flex-wrap items-center gap-x-6 gap-y-2 bg-linear-to-b from-black to-transparent px-6 py-4 md:px-12">
-      <Link href="/" className="text-3xl font-black text-brand">
+      <Link href="/" className="text-xl font-black text-brand">
         CINESCOPE
       </Link>
 
