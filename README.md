@@ -1,49 +1,61 @@
-# CineScope starter
+# synox
 
-A movie app starter for students, built with **Next.js 16**, **JavaScript** and **Tailwind CSS**.
+A movie and TV app built with **Next.js 16** (App Router, Cache Components), **React 19**, **Tailwind CSS 4** and plain **JavaScript**. Data comes from the [TMDB API](https://www.themoviedb.org/). It is installable as a PWA.
 
-The design is finished. The app runs on **pretend (mock) movies** for now. Your job is to connect it to the real **TMDB API** so it shows real movies, posters and trailers.
+## Features
 
-## What's already built
-
-| Page | Address | File |
-| --- | --- | --- |
-| Home (big banner + rows of posters) | `/` | `app/page.js` |
-| Category (Popular, Top Rated, Upcoming, Now Playing) | `/category/popular` | `app/category/[slug]/page.js` |
-| Movie details | `/movie/1` | `app/movie/[id]/page.js` |
-| Search | `/search?q=night` | `app/search/page.js` |
-| 404 page | any wrong address | `app/not-found.js` |
-| Loading spinner | shown while a page loads | `app/loading.js` |
-
-Reusable pieces live in `components/`: `Navbar.js`, `MovieCard.js` and `MovieRow.js`.
+- **Home** with a hero that turns into a muted trailer after 4 seconds, Continue Watching, My List, Picked for You, and showcase carousels.
+- **Title pop-up**: clicking any card opens a pop-up with the trailer, essential info, cast, a Watch button and a "More Info" link to the full page. Series get a theatre layout: player on the left (two thirds), seasons and episodes on the right.
+- **Playback** through embed providers (Vidy, VidFast, VidUp) with a server switcher. Unreleased titles show "Coming Soon" instead of a player.
+- **My List** and **Continue Watching**, stored in this browser's `localStorage` (no account). Progress is tracked from the player's `postMessage` events when the provider sends them, otherwise estimated; resume uses each provider's documented start-time parameter.
+- **Recommendations** from your watchlist, finished and started titles, favourite genres and actors. Only genre names and actor ids leave the browser.
+- **Browse, Search and filters** (type, genre, year, rating, sort, coming soon) on Browse, TV Shows, every movie category and Search. Filters live in the URL.
+- **PWA**: web app manifest, icons, a service worker (static assets and artwork cached, offline page), and an **Install App** button in the top bar (and in the phone menu) with an install pop-up. Browsers that cannot prompt (Safari, Firefox) get step-by-step instructions.
+- **Mobile-native feel**: bottom tab bar on phones, safe-area insets, no tap flash, 16px inputs, bottom-sheet pop-up.
 
 ## Run it
 
-You need Node.js 20.9 or newer.
+You need Node.js 20.9 or newer and a free TMDB API Read Access Token.
 
 ```bash
-git clone <this repo's URL>
-cd cinescope
 npm install
+cp .env.example .env.local   # then paste your token after TMDB_TOKEN=
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-## Your task
+`.env.local` is git-ignored. **Never put your token in `.env.example`**, which is tracked: that file is the template and must stay empty.
 
-All the movie data comes from one file: **`lib/tmdb.js`**. Right now it returns mock movies.
+## Scripts
 
-1. Get a TMDB API Read Access Token (guide, Step 1).
-2. Copy `.env.example` to a new file called `.env.local` and paste your token after `TMDB_TOKEN=` (guide, Step 3). Restart `npm run dev`.
-3. Replace the mock code in `lib/tmdb.js` with real `fetch` requests to TMDB (guide, Step 4). Keep the same function names: `getTrending`, `getMovies`, `searchMovies`, `getMovie` and `imageUrl`.
-4. Refresh the browser. Every page should now show real movies, without changing any page files.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server (the service worker only runs here) |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest (unit and component tests) |
 
-`next.config.mjs` already allows images from `image.tmdb.org`, so posters will appear as soon as your data has real `poster_path` values.
+If Vitest fails to start its workers on a slow machine, run it single-threaded: `npx vitest run --no-file-parallelism --maxWorkers=1 --pool=forks`.
 
-## Never share your token
+## Project layout
 
-`.env.local` is listed in `.gitignore`, so Git will not upload it. Before you push, run `git status` and make sure `.env.local` is not in the list.
+| Path | Purpose |
+| --- | --- |
+| `app/` | Routes: home, `/browse`, `/category/[slug]`, `/movie/[id]`, `/tv`, `/tv/[id]`, `/search`, `/watchlist`, `/offline`, plus `manifest.js` and the `api/` routes the pop-up and recommendations call |
+| `components/` | UI. `TitleModal*`, `EmbedPlayer`, `EpisodePanel`/`TheatreLayout`, `MovieCard`/`MovieRow`/`ShelfScroller`, `Navbar`, `InstallApp`, `FilterBar`/`TitleBrowser` |
+| `lib/tmdb.js` | The only place that talks to TMDB (server-side, cached with `"use cache"`). Client code must not import it; use `lib/images.js` and `lib/format.js` |
+| `lib/embeds.js` | Embed provider registry. Add a provider by appending one entry |
+| `lib/library.js`, `lib/taste.js` | Watchlist, progress and the taste profile (pure functions plus the `localStorage` binding) |
+| `lib/filters.js`, `lib/installPlatform.js`, `lib/playbackEvents.js` | Filter parsing, install-platform detection, player message parsing |
+| `public/sw.js`, `public/icons/` | Service worker and app icons |
+| `klaxon/` | Klaxon font files used for the wordmark |
+
+## Notes
+
+- **Performance**: pages send cards a slim copy of each title (`toLeanItem`) rather than the full TMDB record; the pop-up code loads separately; hero art uses the 1280px image.
+- **Providers**: Vidy documents `progress` for start time; VidFast and VidUp document `startAt`. If a provider changes its parameters, edit its entry in `lib/embeds.js`.
+- Browsers only offer installation on HTTPS or `localhost`.
 
 ## Credit
 

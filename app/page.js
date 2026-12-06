@@ -1,44 +1,51 @@
 // app/page.js
-import Image from "next/image";
-import Link from "next/link";
+import ContinueWatching from "@/components/ContinueWatching";
+import HeroCarousel from "@/components/HeroCarousel";
 import MovieRow from "@/components/MovieRow";
-import { getTrending, getMovies, imageUrl } from "@/lib/tmdb";
+import MyList from "@/components/MyList";
+import PickedForYou from "@/components/PickedForYou";
+import { toHeroItem } from "@/lib/titleSummary";
+import { getFeaturedMovies, getGenreMovies, getMovies, getTrending, getTrendingTV, getUpcomingTV } from "@/lib/tmdb";
+
+const ADVENTURE_GENRE_ID = 12;
+const TOP_TEN = 10;
+const FEATURE_ROW_SIZE = 9;
 
 export default async function Home() {
-  const trending = await getTrending();
-  const popular = await getMovies("popular");
-  const topRated = await getMovies("top_rated");
-  const upcoming = await getMovies("upcoming");
-
-  const hero = trending[0]; // the first trending movie
-  const backdrop = hero ? imageUrl(hero.backdrop_path, "original") : null;
+  const [featured, trending, trendingTV, upcomingTV, topRated, popular, upcoming, nowPlaying, adventure] = await Promise.all([
+    getFeaturedMovies(6),
+    getTrending(),
+    getTrendingTV(),
+    getUpcomingTV(),
+    getMovies("top_rated"),
+    getMovies("popular"),
+    getMovies("upcoming"),
+    getMovies("now_playing"),
+    getGenreMovies(ADVENTURE_GENRE_ID),
+  ]);
 
   return (
     <main>
-      {hero && (
-        <div className="relative h-[75vh] bg-linear-to-br from-red-950 via-neutral-900 to-black">
-          {backdrop && (
-            <Image src={backdrop} alt={hero.title} fill priority className="object-cover" />
-          )}
-          <div className="absolute inset-0 bg-linear-to-t from-[#141414] via-transparent to-black/60" />
-          <div className="absolute bottom-20 left-6 right-6 max-w-xl md:left-12">
-            <h1 className="text-4xl font-black md:text-6xl">{hero.title}</h1>
-            <p className="mt-4 line-clamp-3 text-gray-200">{hero.overview}</p>
-            <Link
-              href={`/movie/${hero.id}`}
-              className="mt-6 inline-block rounded bg-white px-6 py-2 font-bold text-black hover:bg-white/80"
-            >
-              More Info
-            </Link>
-          </div>
-        </div>
-      )}
+      <HeroCarousel movies={featured.map(toHeroItem)} />
 
-      <div className="relative -mt-12">
-        <MovieRow title="Trending Now" movies={trending} />
-        <MovieRow title="Popular" movies={popular} />
-        <MovieRow title="Top Rated" movies={topRated} />
-        <MovieRow title="Coming Soon" movies={upcoming} />
+      <div className="relative -mt-6">
+        <ContinueWatching />
+        <MyList />
+        <PickedForYou />
+        <MovieRow title="Must-See Hits" href="/category/top_rated" movies={topRated} />
+        <MovieRow title="Trending TV Shows" href="/tv" movies={trendingTV} />
+        <MovieRow title="Top 10 on Synox" movies={trending.slice(0, TOP_TEN)} variant="ranked" />
+        <MovieRow title="Top 10 Adventure" movies={adventure.slice(0, TOP_TEN)} variant="ranked" />
+        <MovieRow title="Your Next Watch" movies={popular.filter((m) => m.backdrop_path).slice(0, FEATURE_ROW_SIZE)} variant="feature" />
+        <MovieRow title="Coming Soon" href="/category/upcoming" movies={upcoming} />
+        <MovieRow title="Coming Soon to TV" href="/tv" movies={upcomingTV} />
+        <MovieRow title="In Theaters Now" href="/category/now_playing" movies={nowPlaying} />
+        <MovieRow
+          title="Make It a Movie Night"
+          movies={topRated.filter((m) => m.backdrop_path).slice(0, FEATURE_ROW_SIZE)}
+          variant="feature"
+        />
+        <MovieRow title="Popular" href="/category/popular" movies={popular} />
       </div>
     </main>
   );
