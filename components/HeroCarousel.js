@@ -3,12 +3,14 @@
 // components/HeroCarousel.js
 //
 // The home page hero: one featured movie at a time over a backdrop that turns
-// into its trailer after 4 seconds. Dots at the bottom switch movies; the
-// trailer delay restarts for every movie. Watch and the info button open the
+// into its trailer after 4 seconds. When a trailer ends the hero moves on to
+// the next movie (wrapping round), showing its poster for 4 seconds before its
+// trailer plays. Dots at the bottom switch movies; the delay restarts for every
+// movie. Watch and the info button open the
 // title pop-up rather than a new page.
 //
 // `movies` are full details from getFeaturedMovies (they carry `trailers`).
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import TitleTrigger from "./TitleTrigger";
 import TrailerBackdrop from "./TrailerBackdrop";
 import { InfoIcon, PlayIcon } from "./icons";
@@ -17,6 +19,10 @@ import { imageUrl } from "@/lib/images";
 
 export default function HeroCarousel({ movies }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const advanceToNextMovie = useCallback(
+    () => setActiveIndex((index) => (index + 1) % movies.length),
+    [movies.length]
+  );
   const movie = movies[activeIndex];
   if (!movie) return null;
 
@@ -30,6 +36,7 @@ export default function HeroCarousel({ movies }) {
         alt={movie.title}
         trailerKey={trailer?.key}
         priority
+        onEnded={movies.length > 1 ? advanceToNextMovie : null}
       />
       <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-surface via-transparent to-black/50" />
 

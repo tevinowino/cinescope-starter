@@ -64,13 +64,12 @@ describe("TrailerBackdrop", () => {
     expect(src).toContain("controls=0");
   });
 
-  it("replays the trailer from the start when YouTube reports it ended", () => {
+  it("goes back to the poster, without replaying, when YouTube reports the trailer ended", () => {
     const { container } = render(
       <TrailerBackdrop backdropUrl="https://image.tmdb.org/t/p/original/b.jpg" alt="Skyline Riders" trailerKey="abc123" />
     );
     act(() => vi.advanceTimersByTime(4000));
     const iframe = container.querySelector("iframe");
-    const postMessage = vi.spyOn(iframe.contentWindow, "postMessage");
 
     act(() => {
       window.dispatchEvent(
@@ -81,10 +80,34 @@ describe("TrailerBackdrop", () => {
       );
     });
 
-    const sent = postMessage.mock.calls.map(([payload]) => JSON.parse(payload));
-    expect(sent).toEqual([
-      { event: "command", func: "seekTo", args: [0, true] },
-      { event: "command", func: "playVideo", args: "" },
-    ]);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("img")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(container.querySelector("iframe")).toBeNull();
+  });
+
+  it("calls onEnded when the trailer ends", () => {
+    const onEnded = vi.fn();
+    const { container } = render(
+      <TrailerBackdrop
+        backdropUrl="https://image.tmdb.org/t/p/original/b.jpg"
+        alt="Skyline Riders"
+        trailerKey="abc123"
+        onEnded={onEnded}
+      />
+    );
+    act(() => vi.advanceTimersByTime(4000));
+    const iframe = container.querySelector("iframe");
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: iframe.contentWindow,
+          data: JSON.stringify({ event: "onStateChange", info: 0 }),
+        })
+      );
+    });
+
+    expect(onEnded).toHaveBeenCalledTimes(1);
   });
 });

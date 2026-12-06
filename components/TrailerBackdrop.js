@@ -16,7 +16,10 @@
 //     draws at its edges out of view.
 //   - Prev/next/pause buttons also appear when an embed is looped via the
 //     `playlist` parameter or sits on an ended frame, so we never use
-//     `playlist`; we loop by replaying when the player reports it ended.
+//     `playlist`, and never leave it on its ended frame: when the player
+//     reports it ended the trailer is removed and the poster is shown again
+//     (it does not restart). `onEnded`, if given, is also called, e.g. so the
+//     home hero can move on to the next movie.
 //
 // To restart the delay for a different trailer, give this component a new
 // `key` — state lives only as long as the component does.
@@ -59,6 +62,7 @@ export default function TrailerBackdrop({
   trailerKey,
   playAfterMs = DEFAULT_PLAY_AFTER_MS,
   priority = false,
+  onEnded = null,
 }) {
   const [trailerStarted, setTrailerStarted] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -82,13 +86,15 @@ export default function TrailerBackdrop({
         return;
       }
       if (data?.event === "onStateChange" && data.info === YOUTUBE_STATE_ENDED) {
-        sendPlayerCommand(iframeRef.current, "seekTo", [0, true]);
-        sendPlayerCommand(iframeRef.current, "playVideo");
+        setTrailerStarted(false);
+        setVideoReady(false);
+        setMuted(true);
+        onEnded?.();
       }
     }
     window.addEventListener("message", replayWhenEnded);
     return () => window.removeEventListener("message", replayWhenEnded);
-  }, [trailerStarted]);
+  }, [trailerStarted, onEnded]);
 
   function toggleSound() {
     sendPlayerCommand(iframeRef.current, muted ? "unMute" : "mute");
